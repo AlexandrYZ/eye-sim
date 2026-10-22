@@ -1,0 +1,170 @@
+export const locales = ["ru", "en"] as const;
+export type Locale = (typeof locales)[number];
+
+const messages = {
+  "app.title": { ru: "Сквозь глаз", en: "Through the eye" },
+  "app.lead": {
+    ru: "Фотография, какой её собирает оптика глаза.",
+    en: "A photograph as the eye’s optics would form it.",
+  },
+  "locale.ru": { ru: "Русский", en: "Русский" },
+  "locale.en": { ru: "English", en: "English" },
+  "readout.eye": { ru: "Глаз", en: "Eye" },
+  "readout.residual": { ru: "Остаток", en: "Residual" },
+  "readout.strehl": { ru: "Стрель", en: "Strehl" },
+  "readout.rms": { ru: "Волна", en: "Wavefront" },
+  "readout.busy": { ru: "Считаю", en: "Computing" },
+  "readout.badeye": {
+    ru: "Хрусталик и передняя камера не оставляют места сетчатке.",
+    en: "The lens and anterior chamber leave no room for the retina.",
+  },
+  "readout.acc": {
+    ru: "В этом возрасте доступно около {n} дптр аккомодации.",
+    en: "At this age about {n} D of accommodation is available.",
+  },
+  "unit.mm": { ru: "мм", en: "mm" },
+  "unit.d": { ru: "дптр", en: "D" },
+  "unit.deg": { ru: "°", en: "°" },
+  "unit.um": { ru: "мкм", en: "µm" },
+  "unit.cm": { ru: "см", en: "cm" },
+  "unit.nm": { ru: "нм", en: "nm" },
+  "unit.ev": { ru: "EV", en: "EV" },
+  "unit.none": { ru: "", en: "" },
+  "unit.years": { ru: "лет", en: "yr" },
+  "distance.far": { ru: "даль", en: "distance" },
+  "scene.title": { ru: "Сцена", en: "Scene" },
+  "scene.lead": {
+    ru: "Снимок, на котором видно, как параметры глаза меняют свет.",
+    en: "The picture the eye’s parameters act on.",
+  },
+  "scene.photo": { ru: "Выбрать фотографию", en: "Choose a photograph" },
+  "scene.drop": { ru: "Или перетащите снимок на изображение.", en: "Or drop a picture onto the view." },
+  "scene.chart": { ru: "Таблица", en: "Chart" },
+  "scene.lights": { ru: "Огни", en: "Lights" },
+  "scene.grid": { ru: "Решётка", en: "Grating" },
+  "scene.fov": { ru: "Поле зрения", en: "Field of view" },
+  "scene.exposure": { ru: "Экспозиция", en: "Exposure" },
+  "scene.file": { ru: "Снимок", en: "Photograph" },
+  "presets.title": { ru: "Примеры", en: "Examples" },
+  "preset.emmetrope": { ru: "Эмметропия", en: "Emmetropia" },
+  "preset.myopia": { ru: "Миопия", en: "Myopia" },
+  "preset.hyperopia": { ru: "Гиперметропия", en: "Hyperopia" },
+  "preset.astigmatism": { ru: "Астигматизм", en: "Astigmatism" },
+  "preset.presbyopia": { ru: "Пресбиопия", en: "Presbyopia" },
+  "preset.keratoconus": { ru: "Кератоконус", en: "Keratoconus" },
+  "preset.cataract": { ru: "Катаракта", en: "Cataract" },
+  "preset.diffraction": { ru: "Дифракционный предел", en: "Diffraction limit" },
+  "pupil.title": { ru: "Зрачок", en: "Pupil" },
+  "pupil.lead": {
+    ru: "Узкий зрачок отсекает край волнового фронта, и размытие слабеет.",
+    en: "A smaller pupil clips the edge of the wavefront, so the blur falls.",
+  },
+  "pupil.diameter": { ru: "Диаметр", en: "Diameter" },
+  "pupil.dx": { ru: "Сдвиг по горизонтали", en: "Horizontal shift" },
+  "pupil.dy": { ru: "Сдвиг по вертикали", en: "Vertical shift" },
+  "cornea.title": { ru: "Роговица", en: "Cornea" },
+  "cornea.lead": {
+    ru: "Передняя поверхность. Цилиндр здесь — астигматизм роговицы.",
+    en: "The front surface. Cylinder here is corneal astigmatism.",
+  },
+  "cornea.r": { ru: "Радиус", en: "Radius" },
+  "cornea.q": { ru: "Асферичность Q", en: "Asphericity Q" },
+  "cornea.cyl": { ru: "Цилиндр", en: "Cylinder" },
+  "cornea.axis": { ru: "Ось", en: "Axis" },
+  "lens.title": { ru: "Хрусталик", en: "Crystalline lens" },
+  "lens.lead": {
+    ru: "Форма в покое. Аккомодация задаётся ниже и ограничена возрастом.",
+    en: "Shape at rest. Accommodation is set below and limited by age.",
+  },
+  "lens.ra": { ru: "Передний радиус", en: "Anterior radius" },
+  "lens.rp": { ru: "Задний радиус", en: "Posterior radius" },
+  "lens.t": { ru: "Толщина", en: "Thickness" },
+  "lens.n": { ru: "Показатель преломления", en: "Refractive index" },
+  "eye.title": { ru: "Глаз", en: "Eye" },
+  "eye.lead": {
+    ru: "Длина от роговицы до сетчатки. Лишний миллиметр — примерно 2,8 дптр миопии.",
+    en: "Cornea to retina. An extra millimetre is about 2.8 D of myopia.",
+  },
+  "eye.axial": { ru: "Длина оси", en: "Axial length" },
+  "eye.acd": { ru: "Передняя камера", en: "Anterior chamber" },
+  "eye.age": { ru: "Возраст", en: "Age" },
+  "eye.stimulus": { ru: "Дистанция взгляда", en: "Viewing distance" },
+  "eye.response": { ru: "Аккомодация", en: "Accommodation" },
+  "eye.cataract": { ru: "Помутнение", en: "Opacification" },
+  "eye.yellow": { ru: "Желтизна", en: "Yellowing" },
+  "glasses.title": { ru: "Очки", en: "Glasses" },
+  "glasses.lead": {
+    ru: "Тонкая линза у роговицы. Подгоните её к строке «глаз» — остаток уйдёт к нулю.",
+    en: "A thin lens at the cornea. Match it to the eye line and the residual goes to zero.",
+  },
+  "glasses.s": { ru: "Сфера", en: "Sphere" },
+  "glasses.c": { ru: "Цилиндр", en: "Cylinder" },
+  "glasses.a": { ru: "Ось", en: "Axis" },
+  "hoa.title": { ru: "Аберрации", en: "Aberrations" },
+  "hoa.lead": {
+    ru: "Добавка в микрометрах на зрачке 6 мм, сверх анатомии и очков.",
+    en: "Added micrometres over a 6 mm pupil, on top of the anatomy and the glasses.",
+  },
+  "hoa.defocus": { ru: "Дефокус", en: "Defocus" },
+  "hoa.sph": { ru: "Сферическая", en: "Spherical" },
+  "hoa.astig0": { ru: "Астигматизм 0°", en: "Astigmatism 0°" },
+  "hoa.astig45": { ru: "Астигматизм 45°", en: "Astigmatism 45°" },
+  "hoa.comaX": { ru: "Кома по горизонтали", en: "Horizontal coma" },
+  "hoa.comaY": { ru: "Кома по вертикали", en: "Vertical coma" },
+  "hoa.trefX": { ru: "Трефойл 0°", en: "Trefoil 0°" },
+  "hoa.trefY": { ru: "Трефойл 30°", en: "Trefoil 30°" },
+  "spectrum.title": { ru: "Спектр", en: "Spectrum" },
+  "spectrum.lead": {
+    ru: "Синий фокусируется ближе сетчатки, чем красный. Отсюда цветная кайма.",
+    en: "Blue focuses in front of red. That is the coloured fringe.",
+  },
+  "spectrum.on": { ru: "Три длины волны", en: "Three wavelengths" },
+  "spectrum.lca": { ru: "Хроматизм", en: "Chromatic aberration" },
+  "spectrum.lambda": { ru: "Длина волны", en: "Wavelength" },
+  "view.title": { ru: "Вид", en: "View" },
+  "view.flat": { ru: "Плоский волновой фронт", en: "Flat wavefront" },
+  "view.pupil": { ru: "Показывать зрачок", en: "Show the pupil" },
+  "view.wave": { ru: "Показывать волновой фронт", en: "Show the wavefront" },
+  "view.psf": { ru: "Показывать рассеяние", en: "Show the spread function" },
+  "view.log": { ru: "Логарифм рассеяния", en: "Logarithmic spread" },
+  "view.export": { ru: "Скачать параметры", en: "Download parameters" },
+  "view.import": { ru: "Загрузить параметры", en: "Load parameters" },
+  "inset.pupil": { ru: "Зрачок", en: "Pupil" },
+  "inset.wave": { ru: "Волновой фронт", en: "Wavefront" },
+  "inset.psf": { ru: "Рассеяние", en: "Spread" },
+  "file.bad": { ru: "Файл не читается как изображение.", en: "That file is not a readable image." },
+  "file.badjson": { ru: "В файле нет параметров глаза.", en: "That file has no eye parameters." },
+  "app.note": {
+    ru: "Схема, чтобы увидеть оптику. Не заключение о зрении.",
+    en: "A schematic for seeing the optics. Not a judgement about sight.",
+  },
+} as const;
+
+export type MessageKey = keyof typeof messages;
+
+export function t(locale: Locale, key: MessageKey, vars?: Record<string, string>): string {
+  let text: string = messages[key][locale];
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, value);
+  }
+  return text;
+}
+
+export function formatNum(locale: Locale, value: number, digits: number): string {
+  return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : "en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatSigned(locale: Locale, value: number, digits: number): string {
+  const body = formatNum(locale, Math.abs(value), digits);
+  if (Math.abs(value) < 5 * 10 ** -(digits + 1)) return formatNum(locale, 0, digits);
+  return `${value < 0 ? "−" : "+"}${body}`;
+}
+
+export function formatRx(locale: Locale, sphere: number, cylinder: number, axis: number): string {
+  const s = formatSigned(locale, sphere, 2);
+  if (Math.abs(cylinder) < 0.01) return s;
+  return `${s} / ${formatSigned(locale, cylinder, 2)} × ${formatNum(locale, axis, 0)}°`;
+}
