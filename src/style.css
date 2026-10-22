@@ -75,6 +75,23 @@ button[aria-pressed="true"] {
 
 .locales { display: flex; gap: 14px; }
 
+.head-side {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mode.on { color: var(--oxide); }
+
 .readouts {
   display: flex;
   gap: 28px;
@@ -257,6 +274,7 @@ input[type="checkbox"] {
 
 @media (max-width: 860px) {
   .top { flex-direction: column; align-items: flex-start; }
+  .head-side { width: 100%; justify-content: space-between; }
   .readouts { text-align: left; flex-wrap: wrap; gap: 16px 22px; }
   .work { grid-template-columns: 1fr; }
   .controls { max-height: none; }

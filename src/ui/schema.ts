@@ -130,6 +130,37 @@ export const sections: SectionDef[] = [
   },
 ];
 
+export type PanelMode = "simple" | "advanced";
+
+const SIMPLE_PATHS = new Set<string>([
+  "pupilMm",
+  "corneaCyl",
+  "corneaAxis",
+  "age",
+  "stimulus",
+  "response",
+  "glassesS",
+  "glassesC",
+  "glassesA",
+]);
+
+export function visibleGroups(mode: PanelMode): SectionDef[] {
+  if (mode === "advanced") return sections;
+  const groups: SectionDef[] = [];
+  for (const section of sections) {
+    const sliders = section.sliders?.filter((slider) => SIMPLE_PATHS.has(slider.path));
+    const toggles = section.toggles?.filter((toggle) => SIMPLE_PATHS.has(toggle.path));
+    if ((sliders?.length ?? 0) === 0 && (toggles?.length ?? 0) === 0) continue;
+    const group: SectionDef = { id: section.id, title: section.title };
+    // The eye lead describes axial length, which the short panel hides.
+    if (section.lead && section.id !== "eye") group.lead = section.lead;
+    if (sliders && sliders.length > 0) group.sliders = sliders;
+    if (toggles && toggles.length > 0) group.toggles = toggles;
+    groups.push(group);
+  }
+  return groups;
+}
+
 export function readNumber(state: EyeState, path: string): number {
   if (path.startsWith("hoa.")) return state.hoa[path.slice(4) as HoaKey];
   return state[path as keyof EyeState] as number;

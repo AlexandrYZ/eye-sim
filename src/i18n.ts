@@ -9,6 +9,7 @@ const messages = {
   },
   "locale.ru": { ru: "Русский", en: "Русский" },
   "locale.en": { ru: "English", en: "English" },
+  "mode.advanced": { ru: "Сложно", en: "Advanced" },
   "readout.eye": { ru: "Глаз", en: "Eye" },
   "readout.residual": { ru: "Остаток", en: "Residual" },
   "readout.strehl": { ru: "Стрель", en: "Strehl" },

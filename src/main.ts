@@ -5,7 +5,7 @@ import { formatNum, formatRx, formatSigned, t, type Locale, type MessageKey } fr
 import { drawScene, type SceneKind } from "./scene/draw.ts";
 import { PRESETS, applyPreset, cloneState, stateFromJson, type EyeState } from "./state.ts";
 import type { SimFrame, SourceImage } from "./optics/simulate.ts";
-import { readBool, readNumber, sections, writeBool, writeNumber, type SliderDef } from "./ui/schema.ts";
+import { readBool, readNumber, sections, visibleGroups, writeBool, writeNumber, type PanelMode, type SectionDef, type SliderDef } from "./ui/schema.ts";
 import EngineWorker from "./sim/worker.ts?worker";
 import "./style.css";
 
@@ -34,6 +34,7 @@ let running = false;
 let dirty = false;
 let lastFrame: SimFrame | null = null;
 let activePreset = "emmetrope";
+let panelMode: PanelMode = "simple";
 
 const worker = new EngineWorker();
 
@@ -168,7 +169,8 @@ function build(): void {
   els.rmsLabel.className = "k";
   rms.append(els.rmsLabel, els.rmsValue);
   readouts.append(residual, eye, strehl, rms);
-  top.append(brand, readouts);
+  const side = el("div", "head-side");
+  top.append(brand, side);
 
   const work = el("div", "work");
   const stage = el("div", "stage");
@@ -199,31 +201,72 @@ function build(): void {
 
   const controls = el("div", "controls");
   controls.append(sceneSection(), presetSection());
-  for (const section of sections) {
-    const block = document.createElement("details");
-    block.open = true;
-    const summary = document.createElement("summary");
-    bindText(summary, section.title);
-    block.append(summary);
-    if (section.lead) {
-      const lead = el("p", "lead");
-      bindText(lead, section.lead);
-      block.append(lead);
-    }
-    if (section.id === "eye") block.append(els.hint);
-    for (const toggle of section.toggles ?? []) toggleMarkup(toggle.path, toggle.label, block);
-    for (const slider of section.sliders ?? []) sliderMarkup(slider, block);
-    if (section.id === "view") block.append(fileRow());
-    controls.append(block);
-  }
   bindText(els.note, "app.note");
   controls.append(els.note, els.busy);
+  mountGroups(controls);
+  side.append(readouts, modeControl(controls));
 
   const shell = el("div", "shell");
   const workStage = stage;
   work.append(workStage, controls);
   shell.append(top, work);
   app.replaceChildren(shell);
+}
+
+function modeControl(controls: HTMLElement): HTMLLabelElement {
+  const label = el("label", "mode");
+  const name = el("span");
+  bindText(name, "mode.advanced");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = panelMode === "advanced";
+  label.classList.toggle("on", input.checked);
+  label.append(name, input);
+  input.addEventListener("change", () => {
+    panelMode = input.checked ? "advanced" : "simple";
+    label.classList.toggle("on", input.checked);
+    mountGroups(controls);
+    applyTexts();
+    renderValues();
+  });
+  return label;
+}
+
+function mountGroups(controls: HTMLElement): void {
+  for (const node of [...controls.querySelectorAll<HTMLElement>("[data-group]")]) {
+    for (let i = textNodes.length - 1; i >= 0; i--) {
+      if (node.contains(textNodes[i].node)) textNodes.splice(i, 1);
+    }
+    node.remove();
+  }
+  for (const path of [...sliderInputs.keys()]) {
+    if (path === "fov" || path === "exposure") continue;
+    sliderInputs.delete(path);
+    sliderValues.delete(path);
+  }
+  toggleInputs.clear();
+  for (const section of visibleGroups(panelMode)) {
+    controls.insertBefore(groupBlock(section), els.note);
+  }
+}
+
+function groupBlock(section: SectionDef): HTMLElement {
+  const block = document.createElement("details");
+  block.open = true;
+  block.dataset.group = section.id;
+  const summary = document.createElement("summary");
+  bindText(summary, section.title);
+  block.append(summary);
+  if (section.lead) {
+    const lead = el("p", "lead");
+    bindText(lead, section.lead);
+    block.append(lead);
+  }
+  if (section.id === "eye") block.append(els.hint);
+  for (const toggle of section.toggles ?? []) toggleMarkup(toggle.path, toggle.label, block);
+  for (const slider of section.sliders ?? []) sliderMarkup(slider, block);
+  if (section.id === "view") block.append(fileRow());
+  return block;
 }
 
 function sceneSection(): HTMLElement {
