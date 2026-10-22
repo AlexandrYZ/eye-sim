@@ -10,6 +10,7 @@ import EngineWorker from "./sim/worker.ts?worker";
 import "./style.css";
 
 const LOCALE_KEY = "eye-sim-locale";
+const MODE_KEY = "eye-sim-mode";
 const SCENE = 1024;
 
 type SceneMode = SceneKind | "photo";
@@ -23,6 +24,7 @@ function requireApp(): HTMLElement {
 const app = requireApp();
 
 let locale: Locale = localStorage.getItem(LOCALE_KEY) === "en" ? "en" : "ru";
+let panelMode: PanelMode = localStorage.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple";
 let state = cloneState();
 let sceneMode: SceneMode = "chart";
 let photo: ImageBitmap | null = null;
@@ -34,7 +36,6 @@ let running = false;
 let dirty = false;
 let lastFrame: SimFrame | null = null;
 let activePreset = "emmetrope";
-let panelMode: PanelMode = "simple";
 
 const worker = new EngineWorker();
 
@@ -224,6 +225,7 @@ function modeControl(controls: HTMLElement): HTMLLabelElement {
   label.append(name, input);
   input.addEventListener("change", () => {
     panelMode = input.checked ? "advanced" : "simple";
+    localStorage.setItem(MODE_KEY, panelMode);
     label.classList.toggle("on", input.checked);
     mountGroups(controls);
     applyTexts();
