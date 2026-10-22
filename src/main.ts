@@ -74,10 +74,14 @@ for (const canvas of [els.pupil, els.wave, els.psf]) {
   canvas.height = 128;
 }
 
+const sceneSliders: SliderDef[] = [
+  { path: "fov", label: "scene.fov", min: 4, max: 40, step: 0.2, digits: 1, unit: "unit.deg" },
+  { path: "exposure", label: "scene.exposure", min: -3, max: 3, step: 0.05, digits: 2, unit: "unit.ev" },
+];
+
 const sceneButtons = new Map<SceneMode, HTMLButtonElement>();
 const presetButtons = new Map<string, HTMLButtonElement>();
-const sliderInputs = new Map<string, HTMLInputElement>();
-const sliderValues = new Map<string, HTMLElement>();
+const sliders = new Map<string, { input: HTMLInputElement; value: HTMLElement }>();
 const toggleInputs = new Map<string, HTMLInputElement>();
 const textNodes: Array<{ node: HTMLElement; key: MessageKey }> = [];
 
@@ -106,8 +110,7 @@ function sliderMarkup(def: SliderDef, host: HTMLElement): void {
   input.setAttribute("aria-label", def.path);
   wrap.append(name, val, input);
   host.append(wrap);
-  sliderInputs.set(def.path, input);
-  sliderValues.set(def.path, val);
+  sliders.set(def.path, { input, value: val });
   input.addEventListener("input", () => {
     writeNumber(state, def.path, Number(input.value));
     activePreset = "";
@@ -241,10 +244,9 @@ function mountGroups(controls: HTMLElement): void {
     }
     node.remove();
   }
-  for (const path of [...sliderInputs.keys()]) {
-    if (path === "fov" || path === "exposure") continue;
-    sliderInputs.delete(path);
-    sliderValues.delete(path);
+  for (const path of [...sliders.keys()]) {
+    if (sceneSliders.some((slider) => slider.path === path)) continue;
+    sliders.delete(path);
   }
   toggleInputs.clear();
   for (const section of visibleGroups(panelMode)) {
@@ -252,18 +254,23 @@ function mountGroups(controls: HTMLElement): void {
   }
 }
 
-function groupBlock(section: SectionDef): HTMLElement {
+function openDetails(title: MessageKey, leadKey?: MessageKey): HTMLDetailsElement {
   const block = document.createElement("details");
   block.open = true;
-  block.dataset.group = section.id;
   const summary = document.createElement("summary");
-  bindText(summary, section.title);
+  bindText(summary, title);
   block.append(summary);
-  if (section.lead) {
+  if (leadKey) {
     const lead = el("p", "lead");
-    bindText(lead, section.lead);
+    bindText(lead, leadKey);
     block.append(lead);
   }
+  return block;
+}
+
+function groupBlock(section: SectionDef): HTMLElement {
+  const block = openDetails(section.title, section.lead);
+  block.dataset.group = section.id;
   if (section.id === "eye") block.append(els.hint);
   for (const toggle of section.toggles ?? []) toggleMarkup(toggle.path, toggle.label, block);
   for (const slider of section.sliders ?? []) sliderMarkup(slider, block);
@@ -272,12 +279,7 @@ function groupBlock(section: SectionDef): HTMLElement {
 }
 
 function sceneSection(): HTMLElement {
-  const block = document.createElement("details");
-  block.open = true;
-  const summary = document.createElement("summary");
-  bindText(summary, "scene.title");
-  const lead = el("p", "lead");
-  bindText(lead, "scene.lead");
+  const block = openDetails("scene.title", "scene.lead");
   const choices = el("div", "choices");
   const photoButton = document.createElement("button");
   photoButton.type = "button";
@@ -308,23 +310,13 @@ function sceneSection(): HTMLElement {
     choices.append(button);
   }
   const body = el("div");
-  sliderMarkup(
-    { path: "fov", label: "scene.fov", min: 4, max: 40, step: 0.2, digits: 1, unit: "unit.deg" },
-    body,
-  );
-  sliderMarkup(
-    { path: "exposure", label: "scene.exposure", min: -3, max: 3, step: 0.05, digits: 2, unit: "unit.ev" },
-    body,
-  );
-  block.append(summary, lead, choices, file, body);
+  for (const slider of sceneSliders) sliderMarkup(slider, body);
+  block.append(choices, file, body);
   return block;
 }
 
 function presetSection(): HTMLElement {
-  const block = document.createElement("details");
-  block.open = true;
-  const summary = document.createElement("summary");
-  bindText(summary, "presets.title");
+  const block = openDetails("presets.title");
   const choices = el("div", "choices");
   for (const preset of PRESETS) {
     const button = document.createElement("button");
@@ -339,7 +331,7 @@ function presetSection(): HTMLElement {
     presetButtons.set(preset.id, button);
     choices.append(button);
   }
-  block.append(summary, choices);
+  block.append(choices);
   return block;
 }
 
@@ -425,8 +417,8 @@ function valueText(path: string, value: number): string {
 }
 
 function findSlider(path: string): SliderDef | undefined {
-  if (path === "fov") return { path, label: "scene.fov", min: 4, max: 40, step: 0.2, digits: 1, unit: "unit.deg" };
-  if (path === "exposure") return { path, label: "scene.exposure", min: -3, max: 3, step: 0.05, digits: 2, unit: "unit.ev" };
+  const scene = sceneSliders.find((slider) => slider.path === path);
+  if (scene) return scene;
   for (const section of sections) {
     const found = section.sliders?.find((slider) => slider.path === path);
     if (found) return found;
@@ -435,9 +427,9 @@ function findSlider(path: string): SliderDef | undefined {
 }
 
 function renderValues(): void {
-  for (const [path, node] of sliderValues) node.textContent = valueText(path, readNumber(state, path));
-  const response = sliderInputs.get("response");
-  if (response) response.max = String(Math.max(8, accommodativeAmplitude(state.age)));
+  for (const [path, slider] of sliders) slider.value.textContent = valueText(path, readNumber(state, path));
+  const response = sliders.get("response");
+  if (response) response.input.max = String(Math.max(8, accommodativeAmplitude(state.age)));
   const amp = accommodativeAmplitude(state.age);
   els.hint.textContent = t(locale, "readout.acc", { n: formatNum(locale, amp, 2) });
   for (const [mode, button] of sceneButtons) button.setAttribute("aria-pressed", String(mode === sceneMode));
@@ -453,7 +445,7 @@ function renderValues(): void {
 }
 
 function syncControls(): void {
-  for (const [path, input] of sliderInputs) input.value = String(readNumber(state, path));
+  for (const [path, slider] of sliders) slider.input.value = String(readNumber(state, path));
   for (const [path, input] of toggleInputs) input.checked = readBool(state, path as keyof EyeState);
   renderValues();
 }
