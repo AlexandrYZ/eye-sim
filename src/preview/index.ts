@@ -1,6 +1,7 @@
 import "@fontsource-variable/manrope";
 import { t, type Locale, type MessageKey } from "../i18n.ts";
 import { deutanColorMatrix } from "./color-vision.ts";
+import { depthMasks, estimateDepth, loadDepth } from "./depth.ts";
 import { icon, logo } from "./icons.ts";
 import "./preview.css";
 
@@ -22,6 +23,7 @@ let condition: Condition = "myopia";
 let scene: Scene = "mountains";
 let photoUrl: string | undefined;
 let uploadId = 0;
+let depthJob: AbortController | undefined;
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const label = (key: MessageKey) => `<span data-key="${key}"></span>`;
@@ -45,7 +47,10 @@ app.innerHTML = `
         <div class="picture">
           <div class="surface">
             <img class="source" alt="" draggable="false" fetchpriority="high">
-            <div class="effect" aria-hidden="true"><img alt="" draggable="false"></div>
+            <div class="effect" aria-hidden="true">
+              <img class="soft" alt="" draggable="false">
+              <img class="filtered" alt="" draggable="false">
+            </div>
             <div class="divider"><span>${icon("compare")}</span></div>
             <input id="compare" type="range" min="0" max="100" value="50">
           </div>
@@ -90,6 +95,10 @@ app.innerHTML = `
         <feGaussianBlur edgeMode="duplicate"/>
         <feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
       </filter>
+      <filter id="soft-focus" x="0%" y="0%" width="100%" height="100%">
+        <feGaussianBlur edgeMode="duplicate"/>
+        <feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+      </filter>
       <filter id="streak" x="0%" y="0%" width="100%" height="100%">
         <feGaussianBlur edgeMode="duplicate"/>
         <feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
@@ -98,6 +107,7 @@ app.innerHTML = `
         <feGaussianBlur in="SourceGraphic" edgeMode="duplicate" result="core"/>
         <feGaussianBlur in="SourceGraphic" edgeMode="duplicate" result="halo"/>
         <feComposite in="core" in2="halo" operator="arithmetic"/>
+        <feColorMatrix type="saturate" values="1"/>
         <feComponentTransfer>
           <feFuncR type="linear"/><feFuncG type="linear"/><feFuncB type="linear"/>
           <feFuncA type="linear" slope="0" intercept="1"/>
@@ -115,7 +125,9 @@ const effect = surface.querySelector<HTMLElement>(".effect")!;
 const before = picture.querySelector<HTMLElement>(".before")!;
 const after = picture.querySelector<HTMLElement>(".after")!;
 const original = picture.querySelector<HTMLImageElement>(".source")!;
-const filtered = picture.querySelector<HTMLImageElement>(".effect img")!;
+const filtered = effect.querySelector<HTMLImageElement>(".filtered")!;
+const soft = effect.querySelector<HTMLImageElement>(".soft")!;
+const softFocus = app.querySelector("#soft-focus feGaussianBlur")!;
 const compare = app.querySelector<HTMLInputElement>("#compare")!;
 const strength = app.querySelector<HTMLInputElement>("#strength")!;
 const expand = app.querySelector<HTMLButtonElement>("#expand")!;
@@ -127,6 +139,7 @@ const defocus = app.querySelector("#defocus feGaussianBlur")!;
 const streak = app.querySelector("#streak feGaussianBlur")!;
 const [scatterCore, scatterHalo] = app.querySelectorAll("#lens-scatter feGaussianBlur");
 const scatterMix = app.querySelector("#lens-scatter feComposite")!;
+const saturation = app.querySelector("#lens-scatter feColorMatrix")!;
 const [transmitRed, transmitGreen, transmitBlue] = app.querySelectorAll("#lens-scatter feComponentTransfer > *");
 const colorMatrix = app.querySelector("#deutan feColorMatrix")!;
 
@@ -148,20 +161,47 @@ function refreshLabels() {
   original.alt = t(locale, `preview.${scene}`);
   after.textContent = t(locale, conditions[condition]);
   const hint = t(locale, `hint.${condition}`);
-  app.querySelector(".hint")!.textContent = scene === "upload" && (condition === "myopia" || condition === "hyperopia")
-    ? `${hint} ${t(locale, "hint.uploadDepth")}`
-    : hint;
+  const usesDepth = condition === "myopia" || condition === "hyperopia";
+  const status = picture.dataset.depth;
+  const message = status === "loading" && scene === "upload" ? t(locale, "hint.depthLoading")
+    : status === "failed" ? t(locale, "hint.depthFailed") : "";
+  app.querySelector(".hint")!.textContent = usesDepth && message ? message : hint;
   expand.title = t(locale, picture.classList.contains("expanded") ? "preview.close" : "preview.expand");
   expand.setAttribute("aria-label", expand.title);
   updateSplit();
 }
 
+async function prepareDepth(name: Scene) {
+  const job = new AbortController();
+  depthJob = job;
+  picture.dataset.depth = "loading";
+  refreshLabels();
+  try {
+    const map = name === "upload" ? await estimateDepth(original, job.signal) : await loadDepth(name);
+    if (job.signal.aborted) return;
+    const masks = depthMasks(map, name === "book");
+    for (const id of ["myopia", "hyperopia"] as const) {
+      soft.style.setProperty(`--${id}`, masks[id].soft);
+      filtered.style.setProperty(`--${id}`, masks[id].strong);
+    }
+    picture.dataset.depth = "ready";
+  } catch {
+    if (job.signal.aborted) return;
+    picture.dataset.depth = "failed";
+  }
+  refreshLabels();
+  updateEffect();
+}
+
 function showScene(name: Scene, url = sceneUrl(name)) {
+  depthJob?.abort();
+  depthJob = undefined;
+  delete picture.dataset.depth;
   if (photoUrl && photoUrl !== url) URL.revokeObjectURL(photoUrl);
   photoUrl = name === "upload" ? url : undefined;
   scene = name;
   picture.dataset.scene = scene;
-  original.src = filtered.src = url;
+  original.src = soft.src = filtered.src = url;
   for (const button of thumbnails) {
     button.setAttribute("aria-pressed", String(button.dataset.scene === scene));
   }
@@ -173,17 +213,17 @@ function showScene(name: Scene, url = sceneUrl(name)) {
 function updateEffect() {
   const percent = strength.valueAsNumber;
   const amount = percent / 100;
-  const maxBlur = Math.min(surface.clientWidth, surface.clientHeight) / 48;
+  const maxBlur = surface.clientWidth / 64;
   const radius = amount * maxBlur;
   picture.dataset.condition = condition;
   effect.hidden = amount === 0;
   picture.style.setProperty("--amount", String(amount));
 
   if (condition === "myopia" || condition === "hyperopia") {
-    let scale = 1;
-    if (scene === "upload") scale = 0.65;
-    if (scene === "book" && condition === "myopia") scale = 0.18;
-    defocus.setAttribute("stdDeviation", String(radius * scale));
+    // Avoid loading the model for effects that never use depth.
+    if (!depthJob) void prepareDepth(scene);
+    softFocus.setAttribute("stdDeviation", String(radius * 0.24));
+    defocus.setAttribute("stdDeviation", String(picture.dataset.depth === "ready" ? radius : radius * 0.65));
   } else if (condition === "astigmatism") {
     streak.setAttribute("stdDeviation", `${radius * 1.4} ${radius * 0.12}`);
   } else if (condition === "cataract") {
@@ -192,6 +232,7 @@ function updateEffect() {
     scatterHalo.setAttribute("stdDeviation", String(maxBlur * 2));
     scatterMix.setAttribute("k2", String(1 - scattered));
     scatterMix.setAttribute("k3", String(scattered));
+    saturation.setAttribute("values", String(1 - amount * 0.35));
     transmitRed.setAttribute("slope", String(1 - amount * 0.10));
     transmitGreen.setAttribute("slope", String(1 - amount * 0.20));
     transmitBlue.setAttribute("slope", String(1 - amount * 0.48));
@@ -269,7 +310,9 @@ function updatePhotoSize() {
   if (!original.naturalWidth) return;
   const aspect = original.naturalWidth / original.naturalHeight;
   surface.style.setProperty("--aspect", String(aspect));
-  // Depth bands follow the photograph when object-fit: cover crops it.
+  // The model rounds to multiples of 14. Match the exact object-fit crop.
+  const photoWidth = Math.max(surface.clientWidth, surface.clientHeight * aspect);
+  surface.style.setProperty("--photo-width", `${photoWidth}px`);
   const photoHeight = Math.max(surface.clientHeight, surface.clientWidth / aspect);
   surface.style.setProperty("--photo-height", `${photoHeight}px`);
 }

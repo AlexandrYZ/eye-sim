@@ -58,17 +58,21 @@ h1 { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.0
 .effect { clip-path: inset(0 0 0 var(--split)); }
 .picture[data-scene="upload"]:not([data-condition="tunnel"]) .effect { background: var(--picture-bg); }
 .picture:not([data-condition="color"], [data-condition="tunnel"]) .effect img { background: var(--picture-bg); }
+.effect .soft { display: none; }
 .picture:is([data-condition="myopia"], [data-condition="hyperopia"]) .effect img {
   filter: url(#defocus);
-  mask-size: 100% var(--photo-height, 100%);
+  mask-size: var(--photo-width, 100%) var(--photo-height, 100%);
   mask-position: center;
   mask-repeat: no-repeat;
 }
-.picture:not([data-scene="book"], [data-scene="upload"])[data-condition="myopia"] .effect img {
-  mask-image: linear-gradient(black 46%, transparent 88%);
+.picture[data-depth="ready"][data-condition="myopia"] .effect img { mask-image: var(--myopia); }
+.picture[data-depth="ready"][data-condition="hyperopia"] .effect img { mask-image: var(--hyperopia); }
+.picture[data-depth="ready"]:is([data-condition="myopia"], [data-condition="hyperopia"]) .effect {
+  background: transparent;
 }
-.picture:not([data-scene="book"], [data-scene="upload"])[data-condition="hyperopia"] .effect img {
-  mask-image: linear-gradient(transparent 46%, black 88%);
+.picture[data-depth="ready"]:is([data-condition="myopia"], [data-condition="hyperopia"]) .effect .soft {
+  display: block;
+  filter: url(#soft-focus);
 }
 .picture[data-condition="astigmatism"] .effect img { filter: url(#streak); }
 .picture[data-condition="cataract"] .effect img { filter: url(#lens-scatter); }

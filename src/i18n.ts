@@ -33,17 +33,21 @@ const messages = {
     ru: "Сложнее разглядеть детали вблизи. Попробуйте рассмотреть текст на странице книги.",
     en: "Nearby details can be harder to see. Try reading the text in the book scene.",
   },
-  "hint.uploadDepth": {
-    ru: "Глубина на своём фото неизвестна, поэтому размытие одинаково по всему кадру.",
-    en: "Depth is unknown in your photo, so the blur is uniform across the image.",
+  "hint.depthLoading": {
+    ru: "Определяем глубину на устройстве. При первом запуске загрузится модель. Фото остаётся в браузере.",
+    en: "Estimating depth on your device. The model downloads on first use. Your photo stays in the browser.",
+  },
+  "hint.depthFailed": {
+    ru: "Не удалось определить глубину. Пока размытие одинаково по всему снимку.",
+    en: "Could not estimate depth. The photo is blurred uniformly for now.",
   },
   "hint.astigmatism": {
     ru: "Одни линии размываются сильнее других. Это особенно заметно на ночных огнях.",
     en: "Lines in some directions blur more than others. Look at the lights in the night scene.",
   },
   "hint.cataract": {
-    ru: "Контуры теряют чёткость, а вокруг ярких огней появляется ореол.",
-    en: "Edges become less distinct, and bright lights develop halos.",
+    ru: "Цвета тускнеют, контуры теряют чёткость. Вокруг ярких огней видны ореолы.",
+    en: "Colors fade, edges soften, and halos appear around bright lights.",
   },
   "hint.tunnel": {
     ru: "По краям поля зрения детали исчезают. Видимой остаётся центральная часть сцены.",

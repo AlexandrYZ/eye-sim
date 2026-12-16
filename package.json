@@ -6,13 +6,18 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "verify": "node --experimental-strip-types scripts/verify.ts && node --experimental-strip-types scripts/panel-mode.ts"
+    "verify": "node --experimental-strip-types scripts/verify.ts && node --experimental-strip-types scripts/panel-mode.ts",
+    "verify:preview": "npm run build && node --test scripts/preview.test.mjs",
+    "generate:depth": "node scripts/depth.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
-    "@fontsource/spectral": "^5.2.8"
+    "@fontsource/spectral": "^5.2.8",
+    "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.7"
   }
