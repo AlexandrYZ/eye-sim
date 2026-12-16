@@ -1,3 +1,5 @@
+import { publicFile } from "../public-url.ts";
+
 const paths = {
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
   sliders: '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
@@ -14,4 +16,4 @@ export function icon(name: keyof typeof paths): string {
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 }
 
-export const logo = '<img src="/eye.svg" alt="">';
+export const logo = `<img src="${publicFile("eye.svg")}" alt="">`;

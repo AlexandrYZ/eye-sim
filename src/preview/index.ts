@@ -1,5 +1,6 @@
 import "@fontsource-variable/manrope";
 import { t, type Locale, type MessageKey } from "../i18n.ts";
+import { publicFile } from "../public-url.ts";
 import { deutanColorMatrix } from "./color-vision.ts";
 import { depthMasks, estimateDepth, loadDepth } from "./depth.ts";
 import { icon, logo } from "./icons.ts";
@@ -27,7 +28,7 @@ let depthJob: AbortController | undefined;
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const label = (key: MessageKey) => `<span data-key="${key}"></span>`;
-const sceneUrl = (name: Scene) => `/scenes/${name}.webp`;
+const sceneUrl = (name: Scene) => publicFile(`scenes/${name}.webp`);
 
 app.innerHTML = `
   <header>

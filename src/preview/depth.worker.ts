@@ -1,5 +1,6 @@
 import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
 import wasm from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
+import { publicFile } from "../public-url.ts";
 
 env.wasm.numThreads = 1;
 env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href };
@@ -27,7 +28,7 @@ function normalize(raw: Float32Array) {
 
 self.onmessage = async ({ data }: MessageEvent<ImageData>) => {
   try {
-    const session = await InferenceSession.create("/models/depth-anything-v2-small-q8.onnx", {
+    const session = await InferenceSession.create(publicFile("models/depth-anything-v2-small-q8.onnx"), {
       executionProviders: ["wasm"],
     });
     const { predicted_depth } = await session.run({ pixel_values: input(data) });

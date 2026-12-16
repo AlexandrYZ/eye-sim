@@ -1,3 +1,5 @@
+import { publicFile } from "../public-url.ts";
+
 export type DepthMap = { width: number; height: number; pixels: Uint8ClampedArray };
 
 function canvas(width: number, height: number) {
@@ -40,7 +42,7 @@ export async function estimateDepth(image: HTMLImageElement, signal: AbortSignal
 
 export async function loadDepth(scene: string): Promise<DepthMap> {
   const map = new Image();
-  map.src = `/depth/${scene}.png`;
+  map.src = publicFile(`depth/${scene}.png`);
   await map.decode();
   const { naturalWidth: width, naturalHeight: height } = map;
   const ctx = canvas(width, height);
