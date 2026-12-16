@@ -1,6 +1,7 @@
 import { opticsOf } from "../src/eye/optics.ts";
 import { scaFromPower, sphereToC20 } from "../src/eye/zernike.ts";
 import { Engine, type SourceImage } from "../src/optics/simulate.ts";
+import { deutanColorMatrix } from "../src/preview/color-vision.ts";
 import { applyPreset, cloneState } from "../src/state.ts";
 
 function assert(cond: boolean, message: string): void {
@@ -91,6 +92,19 @@ const flat = engine.compute(applyPreset({ id: "diffraction", patch: { pupilMm: 3
 });
 assert(flat.stats.strehl > 0.8, `flat wavefront Strehl ${flat.stats.strehl.toFixed(3)}`);
 
+const identity = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+assert(deutanColorMatrix(0).every((value, i) => value === identity[i]), "0% deutan transform is identity");
+assert(deutanColorMatrix(50)[0] === 0.547494, "50% uses the tabulated Machado coefficient");
+assert(Math.abs(deutanColorMatrix(55)[0] - 0.523179) < 1e-6, "55% interpolates between the 50% and 60% matrices");
+assert(deutanColorMatrix(100)[0] === 0.367322, "100% uses the deuteranopia matrix");
+for (let level = 0; level <= 100; level++) {
+  const matrix = deutanColorMatrix(level);
+  for (const i of [0, 5, 10]) {
+    assert(Math.abs(matrix[i] + matrix[i + 1] + matrix[i + 2] - 1) < 2e-6, `deutan preserves gray at ${level}%`);
+  }
+}
+
 console.log(
   `ok  emmetropia ${emme.eyeS.toFixed(2)} D  myopia ${my.eyeS.toFixed(2)} D  strehl ${sharp.stats.strehl.toFixed(2)} → ${blur.stats.strehl.toFixed(3)}  contrast ${sharpVar.toFixed(4)} → ${blurVar.toFixed(4)}`,
 );
+console.log("ok  Machado deutan matrices");

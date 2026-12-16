@@ -9,6 +9,7 @@
     "verify": "node --experimental-strip-types scripts/verify.ts && node --experimental-strip-types scripts/panel-mode.ts"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/spectral": "^5.2.8"
   },
   "devDependencies": {

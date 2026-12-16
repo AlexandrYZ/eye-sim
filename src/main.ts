@@ -153,6 +153,10 @@ function build(): void {
     button.addEventListener("click", () => setLocale(code));
     locales.append(button);
   }
+  const preview = el("a");
+  preview.href = "./";
+  bindText(preview, "preview.title");
+  locales.append(preview);
   brand.append(locales);
 
   const readouts = el("div", "readouts");

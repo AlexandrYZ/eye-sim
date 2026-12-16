@@ -73,7 +73,8 @@ button[aria-pressed="true"] {
   color: var(--enamel-dim);
 }
 
-.locales { display: flex; gap: 14px; }
+.locales { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.locales a { color: inherit; }
 
 .head-side {
   display: flex;

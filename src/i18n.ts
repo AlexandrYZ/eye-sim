@@ -2,6 +2,61 @@ export const locales = ["ru", "en"] as const;
 export type Locale = (typeof locales)[number];
 
 const messages = {
+  "preview.title": { ru: "Симулятор зрения", en: "Vision simulator" },
+  "preview.lead": {
+    ru: "Выберите нарушение зрения и двигайте разделитель, чтобы сравнить изображения.",
+    en: "Choose a vision condition and drag the divider to compare the images.",
+  },
+  "preview.lab": { ru: "Лаборатория", en: "Optics lab" },
+  "preview.reset": { ru: "Сбросить", en: "Reset" },
+  "preview.original": { ru: "Оригинал", en: "Original" },
+  "preview.compare": { ru: "Доля оригинала", en: "Original image share" },
+  "preview.expand": { ru: "На весь экран", en: "Full screen" },
+  "preview.close": { ru: "Свернуть", en: "Exit full screen" },
+  "preview.scenes": { ru: "Сцена", en: "Scene" },
+  "preview.mountains": { ru: "Горы", en: "Mountains" },
+  "preview.city": { ru: "Город", en: "City" },
+  "preview.book": { ru: "Чтение", en: "Reading" },
+  "preview.night": { ru: "Ночь", en: "Night" },
+  "preview.upload": { ru: "Своё фото", en: "Your photo" },
+  "preview.condition": { ru: "Нарушение зрения", en: "Vision condition" },
+  "preview.strength": { ru: "Сила эффекта", en: "Effect strength" },
+  "preview.myopia": { ru: "Близорукость", en: "Nearsightedness" },
+  "preview.hyperopia": { ru: "Дальнозоркость", en: "Farsightedness" },
+  "preview.tunnel": { ru: "Туннельное зрение", en: "Tunnel vision" },
+  "preview.color": { ru: "Дальтонизм", en: "Color blindness" },
+  "hint.myopia": {
+    ru: "Далёкие предметы выглядят размытыми, а вблизи детали видны чётче.",
+    en: "Distant objects look blurry, while details up close appear clearer.",
+  },
+  "hint.hyperopia": {
+    ru: "Сложнее разглядеть детали вблизи. Попробуйте рассмотреть текст на странице книги.",
+    en: "Nearby details can be harder to see. Try reading the text in the book scene.",
+  },
+  "hint.uploadDepth": {
+    ru: "Глубина на своём фото неизвестна, поэтому размытие одинаково по всему кадру.",
+    en: "Depth is unknown in your photo, so the blur is uniform across the image.",
+  },
+  "hint.astigmatism": {
+    ru: "Одни линии размываются сильнее других. Это особенно заметно на ночных огнях.",
+    en: "Lines in some directions blur more than others. Look at the lights in the night scene.",
+  },
+  "hint.cataract": {
+    ru: "Контуры теряют чёткость, а вокруг ярких огней появляется ореол.",
+    en: "Edges become less distinct, and bright lights develop halos.",
+  },
+  "hint.tunnel": {
+    ru: "По краям поля зрения детали исчезают. Видимой остаётся центральная часть сцены.",
+    en: "Details at the edges of the visual field disappear. The center stays visible.",
+  },
+  "hint.color": {
+    ru: "Некоторые красные и зелёные оттенки труднее различить. При 100% показана дейтеранопия.",
+    en: "Some shades of red and green become harder to tell apart. At 100%, the simulation shows deuteranopia.",
+  },
+  "preview.note": {
+    ru: "Симуляция приблизительная. Восприятие у каждого человека индивидуально.",
+    en: "This simulation is approximate. Each person’s experience is different.",
+  },
   "app.title": { ru: "Сквозь глаз", en: "Through the eye" },
   "app.lead": {
     ru: "Фотография, какой её собирает оптика глаза.",
