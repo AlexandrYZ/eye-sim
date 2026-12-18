@@ -53,6 +53,19 @@ export async function loadDepth(scene: string): Promise<DepthMap> {
   return { width, height, pixels };
 }
 
+export function drawDepthMap(target: HTMLCanvasElement, { width, height, pixels }: DepthMap) {
+  target.width = width;
+  target.height = height;
+  const ctx = target.getContext("2d")!;
+  const image = ctx.createImageData(width, height);
+  for (let i = 0; i < pixels.length; i++) {
+    const offset = 4 * i;
+    image.data[offset] = image.data[offset + 1] = image.data[offset + 2] = pixels[i];
+    image.data[offset + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 // Crossfade through sharp, lightly blurred and strongly blurred copies.
 // Only the two masks change with depth. The slider changes blur radii alone.
 export function depthMasks({ width, height, pixels }: DepthMap, reading: boolean) {

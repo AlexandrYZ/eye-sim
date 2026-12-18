@@ -19,6 +19,12 @@ const messages = {
   "preview.book": { ru: "Чтение", en: "Reading" },
   "preview.night": { ru: "Ночь", en: "Night" },
   "preview.upload": { ru: "Своё фото", en: "Your photo" },
+  "preview.uploadNote": {
+    ru: "При первой оценке глубины своего фото браузер загрузит модель Depth Anything V2 Small и WebAssembly (около 42 МБ до сжатия). Фото остаётся на устройстве.",
+    en: "The first time you estimate depth for your own photo, the browser downloads the Depth Anything V2 Small model and WebAssembly (about 42 MB before compression). Your photo stays on your device.",
+  },
+  "preview.depthMap": { ru: "Карта глубины", en: "Depth map" },
+  "preview.depthLegend": { ru: "Светлее — ближе, темнее — дальше", en: "Lighter is closer, darker is farther" },
   "preview.condition": { ru: "Нарушение зрения", en: "Vision condition" },
   "preview.strength": { ru: "Сила эффекта", en: "Effect strength" },
   "preview.myopia": { ru: "Близорукость", en: "Nearsightedness" },
@@ -34,8 +40,12 @@ const messages = {
     en: "Nearby details can be harder to see. Try reading the text in the book scene.",
   },
   "hint.depthLoading": {
-    ru: "Определяем глубину на устройстве. При первом запуске загрузится модель. Фото остаётся в браузере.",
-    en: "Estimating depth on your device. The model downloads on first use. Your photo stays in the browser.",
+    ru: "Готовим карту глубины…",
+    en: "Preparing the depth map…",
+  },
+  "hint.depthMapFailed": {
+    ru: "Не удалось показать карту глубины.",
+    en: "The depth map could not be displayed.",
   },
   "hint.depthFailed": {
     ru: "Не удалось определить глубину. Пока размытие одинаково по всему снимку.",

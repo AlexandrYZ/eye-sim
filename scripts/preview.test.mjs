@@ -76,6 +76,10 @@ for (const engine of [chromium, webkit]) {
       await page.locator(`.picture[data-depth="${status}"]`).waitFor();
     }
 
+    const depthOverlay = page.locator(".depth-overlay");
+    const compare = page.locator("#compare");
+    const depthSwitch = page.getByRole("switch", { name: "Карта глубины" });
+
     async function render(condition, strength = 100, split = 0) {
       await page.locator(`.choice:has(input[value="${condition}"])`).click();
       await surface.evaluate(async (el, values) => {
@@ -86,7 +90,7 @@ for (const engine of [chromium, webkit]) {
         }
         await Promise.all([...el.querySelectorAll("img")].map(img => img.decode()));
       }, { strength, compare: split });
-      return PNG.sync.read(await surface.screenshot());
+      return PNG.sync.read(await surface.screenshot({ style: "#depth-view { visibility: hidden; }" }));
     }
 
     await t.test("the four real depth maps determine local contrast without loading the model", async () => {
@@ -124,14 +128,36 @@ for (const engine of [chromium, webkit]) {
       }
     });
 
+    await t.test("the depth switch overlays a built-in map and restores the comparison", async () => {
+      await render("tunnel");
+      await page.locator('button[data-scene="city"]').click();
+      assert.match(await page.locator("#upload-note").textContent(), /Depth Anything V2 Small/);
+      assert.equal(await depthOverlay.isVisible(), false);
+      await depthSwitch.check();
+      await depthOverlay.waitFor({ state: "visible" });
+      assert.equal(await compare.isVisible(), false);
+      const map = PNG.sync.read(await readFile("public/depth/city.png"));
+      const point = [400, 150];
+      const drawn = await depthOverlay.evaluate((canvas, [x, y]) => (
+        Array.from(canvas.getContext("2d").getImageData(x, y, 1, 1).data)
+      ), point);
+      assert.deepEqual(drawn, [...pixel(map, ...point), 255]);
+      assert.equal(workers, 0);
+      await depthSwitch.uncheck();
+      assert.equal(await depthOverlay.isVisible(), false);
+      assert.equal(await compare.isVisible(), true);
+    });
+
     await t.test("real upload infers depth once, locally, and reverses the focused region", async () => {
       await render("tunnel");
       const file = await readFile("public/scenes/city.webp");
       await page.locator("#file").setInputFiles({ name: "test.webp", mimeType: "image/webp", buffer: file });
       await page.locator('.picture[data-scene="upload"]').waitFor();
       assert.equal(workers, 0);
-      await page.locator('.choice:has(input[value="myopia"])').click();
-      await waitDepth();
+      await depthSwitch.check();
+      await depthOverlay.waitFor({ state: "visible" });
+      assert.equal(workers, 1);
+      await depthSwitch.uncheck();
       const my = await render("myopia", 80), hyper = await render("hyperopia", 80);
       // Compare edges on the distant facade and on the nearby right wall.
       function detail(img, x) {
@@ -164,6 +190,10 @@ for (const engine of [chromium, webkit]) {
       await upload(grid);
       await waitDepth("failed");
       assert.match(await page.locator(".hint").textContent(), /Не удалось/);
+      await depthSwitch.check();
+      assert.match(await page.locator(".hint").textContent(), /Не удалось показать карту/);
+      assert.equal(await depthOverlay.isVisible(), false);
+      await depthSwitch.uncheck();
       for (const id of ["myopia", "hyperopia"]) {
         const mild = await render(id, 25), strong = await render(id);
         near(contrast(strong, 380, 65), contrast(strong, 380, 435));

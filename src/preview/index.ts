@@ -2,7 +2,7 @@ import "@fontsource-variable/manrope";
 import { t, type Locale, type MessageKey } from "../i18n.ts";
 import { publicFile } from "../public-url.ts";
 import { deutanColorMatrix } from "./color-vision.ts";
-import { depthMasks, estimateDepth, loadDepth } from "./depth.ts";
+import { depthMasks, drawDepthMap, estimateDepth, loadDepth } from "./depth.ts";
 import { icon, logo } from "./icons.ts";
 import "./preview.css";
 
@@ -52,19 +52,26 @@ app.innerHTML = `
               <img class="soft" alt="" draggable="false">
               <img class="filtered" alt="" draggable="false">
             </div>
+            <canvas class="depth-overlay" aria-hidden="true"></canvas>
             <div class="divider"><span>${icon("compare")}</span></div>
             <input id="compare" type="range" min="0" max="100" value="50">
           </div>
           <div class="tag before">${label("preview.original")}</div>
           <div class="tag after"></div>
+          <div class="tag depth-legend">${label("preview.depthLegend")}</div>
+          <label id="depth-view">
+            <input id="show-depth" type="checkbox" role="switch">
+            ${label("preview.depthMap")}
+          </label>
           <button id="expand">${icon("expand")}</button>
         </div>
         <div class="scenes" role="group">
           ${scenes.map(name => `<button data-scene="${name}">
             <img src="${sceneUrl(name)}" alt="">${label(`preview.${name}`)}
           </button>`).join("")}
-          <button data-scene="upload">${icon("upload")}${label("preview.upload")}</button>
+          <button data-scene="upload" aria-describedby="upload-note">${icon("upload")}${label("preview.upload")}</button>
           <input type="file" id="file" accept="image/*" hidden>
+          <p class="upload-note" id="upload-note">${label("preview.uploadNote")}</p>
         </div>
         <p class="error" role="alert"></p>
       </section>
@@ -123,6 +130,8 @@ app.innerHTML = `
 const picture = app.querySelector<HTMLElement>(".picture")!;
 const surface = picture.querySelector<HTMLElement>(".surface")!;
 const effect = surface.querySelector<HTMLElement>(".effect")!;
+const depthOverlay = surface.querySelector<HTMLCanvasElement>(".depth-overlay")!;
+const showDepth = picture.querySelector<HTMLInputElement>("#show-depth")!;
 const before = picture.querySelector<HTMLElement>(".before")!;
 const after = picture.querySelector<HTMLElement>(".after")!;
 const original = picture.querySelector<HTMLImageElement>(".source")!;
@@ -162,11 +171,16 @@ function refreshLabels() {
   original.alt = t(locale, `preview.${scene}`);
   after.textContent = t(locale, conditions[condition]);
   const hint = t(locale, `hint.${condition}`);
-  const usesDepth = condition === "myopia" || condition === "hyperopia";
+  const needsDepth = showDepth.checked || condition === "myopia" || condition === "hyperopia";
   const status = picture.dataset.depth;
-  const message = status === "loading" && scene === "upload" ? t(locale, "hint.depthLoading")
-    : status === "failed" ? t(locale, "hint.depthFailed") : "";
-  app.querySelector(".hint")!.textContent = usesDepth && message ? message : hint;
+  picture.toggleAttribute("data-show-depth", showDepth.checked && status === "ready");
+  let message = hint;
+  if (needsDepth && status === "loading" && (scene === "upload" || showDepth.checked)) {
+    message = t(locale, "hint.depthLoading");
+  } else if (needsDepth && status === "failed") {
+    message = t(locale, showDepth.checked ? "hint.depthMapFailed" : "hint.depthFailed");
+  }
+  app.querySelector(".hint")!.textContent = message;
   expand.title = t(locale, picture.classList.contains("expanded") ? "preview.close" : "preview.expand");
   expand.setAttribute("aria-label", expand.title);
   updateSplit();
@@ -180,6 +194,7 @@ async function prepareDepth(name: Scene) {
   try {
     const map = name === "upload" ? await estimateDepth(original, job.signal) : await loadDepth(name);
     if (job.signal.aborted) return;
+    drawDepthMap(depthOverlay, map);
     const masks = depthMasks(map, name === "book");
     for (const id of ["myopia", "hyperopia"] as const) {
       soft.style.setProperty(`--${id}`, masks[id].soft);
@@ -220,9 +235,9 @@ function updateEffect() {
   effect.hidden = amount === 0;
   picture.style.setProperty("--amount", String(amount));
 
-  if (condition === "myopia" || condition === "hyperopia") {
-    // Avoid loading the model for effects that never use depth.
-    if (!depthJob) void prepareDepth(scene);
+  const usesDepth = condition === "myopia" || condition === "hyperopia";
+  if (!depthJob && (usesDepth || showDepth.checked)) void prepareDepth(scene);
+  if (usesDepth) {
     softFocus.setAttribute("stdDeviation", String(radius * 0.24));
     defocus.setAttribute("stdDeviation", String(picture.dataset.depth === "ready" ? radius : radius * 0.65));
   } else if (condition === "astigmatism") {
@@ -255,6 +270,7 @@ function updateSplit() {
 }
 
 function reset() {
+  showDepth.checked = false;
   uploadId++;
   condition = "myopia";
   radios[0].checked = true;
@@ -307,6 +323,10 @@ for (const radio of radios) {
 }
 compare.oninput = updateSplit;
 strength.oninput = updateEffect;
+showDepth.onchange = () => {
+  refreshLabels();
+  updateEffect();
+};
 function updatePhotoSize() {
   if (!original.naturalWidth) return;
   const aspect = original.naturalWidth / original.naturalHeight;
