@@ -71,7 +71,7 @@ const messages = {
     ru: "Симуляция приблизительная. Восприятие у каждого человека индивидуально.",
     en: "This simulation is approximate. Each person’s experience is different.",
   },
-  "app.title": { ru: "Сквозь глаз", en: "Through the eye" },
+  "app.title": { ru: "Как видят другие", en: "How Others See" },
   "app.lead": {
     ru: "Фотография, какой её собирает оптика глаза.",
     en: "A photograph as the eye’s optics would form it.",
