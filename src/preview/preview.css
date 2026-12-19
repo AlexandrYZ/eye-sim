@@ -39,6 +39,7 @@ h1 { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.0
   position: relative;
   min-height: clamp(400px, 36vw, 490px);
   --picture-bg: #212636;
+  --handle-size: 52px;
   background: var(--picture-bg);
   overflow: hidden;
   border-radius: 22px;
@@ -156,8 +157,8 @@ h1 { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.0
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 52px;
-  height: 52px;
+  width: var(--handle-size);
+  height: var(--handle-size);
   background: white;
   border-radius: 50%;
   display: grid;
@@ -165,9 +166,20 @@ h1 { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.0
   box-shadow: 0 2px 12px #0003;
 }
 .divider svg { width: 26px; height: 26px; stroke-width: 2.2; }
-#compare { appearance: none; opacity: 0; pointer-events: auto; cursor: ew-resize; touch-action: pan-y; }
-#compare::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
-#compare::-moz-range-thumb { width: 1px; height: 100%; }
+#compare {
+  appearance: none;
+  opacity: 0;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  /* iOS Safari starts a drag on the native thumb. Extend the track so
+     the thumb's center still travels from edge to edge of the photo. */
+  width: calc(100% + var(--handle-size));
+  left: calc(var(--handle-size) / -2);
+}
+#compare::-webkit-slider-runnable-track { height: 100%; }
+#compare::-webkit-slider-thumb { appearance: none; width: var(--handle-size); height: 100%; }
+#compare::-moz-range-thumb { width: var(--handle-size); height: 100%; border: 0; }
 .picture:has(#compare:focus-visible) .divider span, #expand:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .viewing { overflow: hidden; }
 .picture.expanded { position: fixed; inset: 0; z-index: 5; border-radius: 0; min-height: 0; }
@@ -325,9 +337,8 @@ footer svg { width: 18px; height: 18px; }
   .intro p { font-size: 14px; margin-top: 7px; }
   #reset { position: absolute; top: -3px; right: 0; font-size: 13px; gap: 5px; }
   #reset svg { width: 16px; }
-  .picture { border-radius: 15px; aspect-ratio: 1.32; max-height: 41svh; }
+  .picture { --handle-size: 42px; border-radius: 15px; aspect-ratio: 1.32; max-height: 41svh; }
   .expanded { max-height: none; }
-  .divider span { width: 42px; height: 42px; }
   .divider svg { width: 21px; }
   .tag { top: 11px; font-size: 12px; padding: 5px 9px; }
   .before, .depth-legend { left: 10px; }

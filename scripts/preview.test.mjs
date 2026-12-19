@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
-import { chromium, webkit } from "playwright";
+import { chromium, devices, webkit } from "playwright";
 import { PNG } from "pngjs";
 import { preview } from "vite";
 
@@ -40,6 +40,41 @@ function contrast(img, x, y, vertical = false) {
 function near(value, expected, tolerance = 3) {
   assert(Math.abs(value - expected) <= tolerance, `${value} outside ${expected} ± ${tolerance}`);
 }
+
+test("the native slider thumb covers the visible handle across the photo on mobile WebKit", async t => {
+  const browser = await webkit.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage(devices["iPhone 13"]);
+  await page.goto(server.resolvedUrls.local[0]);
+  const surface = page.locator(".surface");
+  await surface.waitFor();
+  // Reveal the otherwise transparent native drag target without changing its size.
+  await page.addStyleTag({ content: `
+    #compare { opacity: 1; }
+    #compare::-webkit-slider-thumb { background: magenta; }
+  ` });
+  for (const value of [50, 0, 100]) {
+    await page.locator("#compare").evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+    }, value);
+    const img = PNG.sync.read(await surface.screenshot({ scale: "css" }));
+    const handle = await page.locator(".divider span").boundingBox();
+    const photo = await surface.boundingBox();
+    const left = handle.x - photo.x;
+    for (const fraction of [0.25, 0.5, 0.75]) {
+      const row = Math.floor(img.height * fraction);
+      const thumb = [];
+      for (let x = 0; x < img.width; x++) {
+        const [r, g, b] = pixel(img, x, row);
+        if (r === 255 && g === 0 && b === 255) thumb.push(x);
+      }
+      assert(thumb.length, `missing native thumb at ${value}%, row ${row}`);
+      near(thumb[0], Math.max(0, left), 2);
+      near(thumb.at(-1) + 1, Math.min(photo.width, left + handle.width), 2);
+    }
+  }
+});
 
 for (const engine of [chromium, webkit]) {
   test(engine.name(), async t => {
