@@ -56,7 +56,11 @@ h1 { font-size: clamp(36px, 3.4vw, 48px); line-height: 1.16; letter-spacing: -.0
   object-fit: cover;
   pointer-events: none;
 }
-.effect { clip-path: inset(0 0 0 var(--split)); }
+.effect {
+  /* Give WebKit a separate layer so moving the clip can reuse the filtered photo. */
+  will-change: transform;
+  clip-path: inset(0 0 0 var(--split));
+}
 .picture[data-scene="upload"]:not([data-condition="tunnel"]) .effect { background: var(--picture-bg); }
 .picture:not([data-condition="color"], [data-condition="tunnel"]) .effect img { background: var(--picture-bg); }
 .effect .soft { display: none; }

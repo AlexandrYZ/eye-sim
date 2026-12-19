@@ -76,6 +76,42 @@ test("the native slider thumb covers the visible handle across the photo on mobi
   }
 });
 
+test("dragging the divider on an uploaded photo keeps up with unfiltered frames in WebKit", async t => {
+  const browser = await webkit.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 3 });
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.locator('.choice:has(input[value="cataract"])').click();
+  await page.locator("#file").setInputFiles("public/scenes/city.webp");
+  await page.locator('.picture[data-scene="upload"][data-condition="cataract"]').waitFor();
+  await page.locator(".filtered").evaluate(img => img.decode());
+
+  // Compare on the same device to allow for different refresh rates and headless throttling.
+  async function drag(strength) {
+    return page.evaluate(async strength => {
+      const amount = document.querySelector("#strength");
+      amount.value = strength;
+      amount.dispatchEvent(new Event("input"));
+      const compare = document.querySelector("#compare");
+      const frames = [];
+      for (let value = 10; value <= 90; value += 4) {
+        compare.value = value;
+        compare.dispatchEvent(new Event("input"));
+        await new Promise(requestAnimationFrame);
+        frames.push(performance.now());
+      }
+      // Discard startup frames, including the initial render of the filter.
+      const intervals = frames.slice(4).map((time, i) => time - frames[i + 3]);
+      return intervals.sort((a, b) => a - b)[Math.floor(intervals.length / 2)];
+    }, strength);
+  }
+
+  const original = await drag(0);
+  const filtered = await drag(100);
+  t.diagnostic(`Median frame interval: original ${original} ms, cataract ${filtered} ms`);
+  assert(filtered <= original * 2, "the filter slowed dragging by more than 2×");
+});
+
 for (const engine of [chromium, webkit]) {
   test(engine.name(), async t => {
     const browser = await engine.launch();
