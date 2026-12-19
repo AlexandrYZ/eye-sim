@@ -12,6 +12,39 @@ const width = 800, height = 500;
 const conditions = ["myopia", "hyperopia", "astigmatism", "cataract", "tunnel", "color"];
 const gray = n => [n, n, n];
 
+test("language selection persists across the simulator, lab and game", async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const url = server.resolvedUrls.local[0];
+  const language = page.locator("#language");
+  await page.goto(url);
+  assert.equal(await language.inputValue(), "ru");
+  for (const [code, title] of Object.entries({
+    en: "Vision simulator", es: "Simulador de visión", fr: "Simulateur de vision",
+    de: "Sehsimulator", pt: "Simulador de visão", zh: "视觉模拟器",
+  })) {
+    await language.selectOption(code);
+    assert.equal(await page.locator("html").getAttribute("lang"), code);
+    assert.equal(await page.locator("h1").textContent(), title);
+    const heading = await page.locator("h1").boundingBox();
+    const reset = await page.locator("#reset").boundingBox();
+    assert(heading.x + heading.width <= reset.x, code);
+  }
+  await page.goto(url + "?lab");
+  assert.equal(await language.inputValue(), "zh");
+  assert.equal(await page.locator("h1").textContent(), "他人眼中的世界");
+  await language.selectOption("fr");
+  assert.equal(await page.locator("h1").textContent(), "Comment voient les autres");
+  await page.goto(url + "?play");
+  assert.equal(await language.inputValue(), "fr");
+  await language.selectOption("es");
+  await page.waitForSelector('html[lang="es"] #start');
+  assert.equal(await page.locator("h1").textContent(), "Un día");
+  await page.goto(url);
+  assert.equal(await language.inputValue(), "es");
+});
+
 function fixture(rgb) {
   const img = new PNG({ width, height });
   for (let y = 0; y < height; y++) {

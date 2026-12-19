@@ -75,6 +75,7 @@ button[aria-pressed="true"] {
 
 .locales { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .locales a { color: inherit; }
+#language { background: none; color: inherit; color-scheme: dark; font: inherit; border: 0; cursor: pointer; }
 
 .head-side {
   display: flex;

@@ -1,5 +1,6 @@
+import { languageSelect, savedLocale } from "../ui/language.ts";
 import "@fontsource-variable/manrope";
-import { t, type Locale, type MessageKey } from "../i18n.ts";
+import { t, type MessageKey } from "../i18n.ts";
 import { publicFile } from "../public-url.ts";
 import { deutanColorMatrix } from "./color-vision.ts";
 import { depthMasks, drawDepthMap, estimateDepth, loadDepth } from "./depth.ts";
@@ -18,8 +19,7 @@ type Condition = keyof typeof conditions;
 const scenes = ["mountains", "city", "book", "night"] as const;
 type Scene = typeof scenes[number] | "upload";
 
-const localeKey = "eye-sim-locale";
-let locale: Locale = localStorage.getItem(localeKey) === "en" ? "en" : "ru";
+let locale = savedLocale();
 let condition: Condition = "myopia";
 let scene: Scene = "mountains";
 let photoUrl: string | undefined;
@@ -34,7 +34,8 @@ app.innerHTML = `
   <header>
     <div class="wrap bar">
       <div class="brand">${logo}${label("app.title")}</div>
-      <button id="language">${icon("globe")}<span></span></button>
+      <label class="language">${icon("globe")}</label>
+      <a class="lab play" href="?play">${icon("day")}${label("play.link")}</a>
       <a class="lab" href="?lab">${icon("sliders")}${label("preview.lab")}</a>
     </div>
   </header>
@@ -159,8 +160,8 @@ function translate() {
   for (const node of app.querySelectorAll<HTMLElement>("[data-key]")) {
     node.textContent = t(locale, node.dataset.key as MessageKey);
   }
-  app.querySelector("#language span")!.textContent = t(locale, locale === "ru" ? "locale.en" : "locale.ru");
-  app.querySelector<HTMLAnchorElement>(".lab")!.title = t(locale, "preview.lab");
+  app.querySelector<HTMLAnchorElement>('a[href="?lab"]')!.title = t(locale, "preview.lab");
+  app.querySelector<HTMLAnchorElement>("a.play")!.title = t(locale, "play.link");
   app.querySelector(".scenes")!.setAttribute("aria-label", t(locale, "preview.scenes"));
   compare.setAttribute("aria-label", t(locale, "preview.compare"));
   if (error.textContent) error.textContent = t(locale, "file.bad");
@@ -269,14 +270,24 @@ function updateSplit() {
   after.style.visibility = surface.clientWidth - split < after.offsetWidth + before.offsetLeft + 4 ? "hidden" : "visible";
 }
 
-function reset() {
-  showDepth.checked = false;
+function conditionFromQuery(): Condition {
+  const value = new URLSearchParams(location.search).get("condition");
+  if (value && Object.hasOwn(conditions, value)) return value as Condition;
+  return "myopia";
+}
+
+function applyCondition(next: Condition) {
   uploadId++;
-  condition = "myopia";
-  radios[0].checked = true;
+  condition = next;
+  for (const radio of radios) radio.checked = radio.value === next;
   strength.value = strength.defaultValue;
   compare.value = compare.defaultValue;
   showScene(scenes[0]);
+}
+
+function reset() {
+  showDepth.checked = false;
+  applyCondition("myopia");
 }
 
 async function upload(image: File) {
@@ -345,11 +356,10 @@ new ResizeObserver(() => {
   updateSplit();
 }).observe(surface);
 app.querySelector<HTMLButtonElement>("#reset")!.onclick = reset;
-app.querySelector<HTMLButtonElement>("#language")!.onclick = () => {
-  locale = locale === "ru" ? "en" : "ru";
-  localStorage.setItem(localeKey, locale);
+app.querySelector(".language")!.append(languageSelect(locale, next => {
+  locale = next;
   translate();
-};
+}));
 
 function toggleExpanded() {
   const expanded = picture.classList.toggle("expanded");
@@ -367,4 +377,4 @@ document.addEventListener("keydown", event => {
 });
 
 translate();
-reset();
+applyCondition(conditionFromQuery());

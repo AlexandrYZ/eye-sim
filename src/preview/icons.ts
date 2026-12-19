@@ -9,6 +9,7 @@ const paths = {
   compare: '<path d="m8.5 7-5 5 5 5m7-10 5 5-5 5"/>',
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',
+  day: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2.2M12 19.3V21.5M2.5 12h2.2M19.3 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6l-1.6 1.6"/>',
 };
 
 export function icon(name: keyof typeof paths): string {

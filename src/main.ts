@@ -1,3 +1,4 @@
+import { languageSelect, savedLocale } from "./ui/language.ts";
 import "@fontsource/spectral/400.css";
 import "@fontsource/spectral/600.css";
 import { accommodativeAmplitude } from "./eye/refraction.ts";
@@ -9,7 +10,6 @@ import { readBool, readNumber, sections, visibleGroups, writeBool, writeNumber, 
 import EngineWorker from "./sim/worker.ts?worker";
 import "./style.css";
 
-const LOCALE_KEY = "eye-sim-locale";
 const MODE_KEY = "eye-sim-mode";
 const SCENE = 1024;
 
@@ -23,7 +23,7 @@ function requireApp(): HTMLElement {
 
 const app = requireApp();
 
-let locale: Locale = localStorage.getItem(LOCALE_KEY) === "en" ? "en" : "ru";
+let locale = savedLocale();
 let panelMode: PanelMode = localStorage.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple";
 let state = cloneState();
 let sceneMode: SceneMode = "chart";
@@ -107,7 +107,8 @@ function sliderMarkup(def: SliderDef, host: HTMLElement): void {
   input.max = String(def.max);
   input.step = String(def.step);
   input.value = String(readNumber(state, def.path));
-  input.setAttribute("aria-label", def.path);
+  name.id = `slider-${def.path}`;
+  input.setAttribute("aria-labelledby", name.id);
   wrap.append(name, val, input);
   host.append(wrap);
   sliders.set(def.path, { input, value: val });
@@ -145,14 +146,7 @@ function build(): void {
   brand.append(els.title, els.lead);
 
   const locales = el("div", "locales");
-  for (const code of ["ru", "en"] as const) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.locale = code;
-    bindText(button, code === "ru" ? "locale.ru" : "locale.en");
-    button.addEventListener("click", () => setLocale(code));
-    locales.append(button);
-  }
+  locales.append(languageSelect(locale, setLocale));
   const preview = el("a");
   preview.href = "./";
   bindText(preview, "preview.title");
@@ -386,7 +380,6 @@ function fileRow(): HTMLElement {
 
 function setLocale(next: Locale): void {
   locale = next;
-  localStorage.setItem(LOCALE_KEY, next);
   document.documentElement.lang = next;
   applyTexts();
   renderValues();
@@ -399,9 +392,6 @@ function setLocale(next: Locale): void {
 function applyTexts(): void {
   for (const item of textNodes) item.node.textContent = t(locale, item.key);
   document.title = t(locale, "app.title");
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-locale]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.locale === locale));
-  }
 }
 
 function valueText(path: string, value: number): string {

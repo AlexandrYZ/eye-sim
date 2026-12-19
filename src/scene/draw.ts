@@ -2,7 +2,7 @@ import type { Locale } from "../i18n.ts";
 
 export type SceneKind = "chart" | "lights" | "grid";
 
-const LETTERS: Record<Locale, string[]> = {
+const LETTERS = {
   ru: ["Н О С К", "Ш М И Б", "О К Н С Ш", "М Б И Н К О"],
   en: ["H O C D", "E F P R", "D O H C F", "P E R F C D"],
 };
@@ -29,7 +29,7 @@ function drawChart(ctx: CanvasRenderingContext2D, n: number, locale: Locale): vo
   ctx.fillStyle = "#17211e";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const rows = LETTERS[locale];
+  const rows = LETTERS[locale === "ru" ? "ru" : "en"];
   const sizes = [0.13, 0.078, 0.048, 0.03];
   const baselines = [0.13, 0.28, 0.41, 0.52];
   rows.forEach((text, i) => {
